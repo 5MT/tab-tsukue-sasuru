@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>机さする</title>
+<style>
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #222;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+    "Yu Gothic", sans-serif;
+}
+
+@media screen {
+  body {
+    padding: 8mm 0;
+    background: #e9e9e9;
+  }
+}
+
+.page {
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto 8mm;
+  padding: 10mm 11mm;
+  background: white;
+  box-shadow: 0 1mm 4mm rgba(0, 0, 0, .18);
+}
+
+.page-content {
+  height: 277mm;
+  overflow: hidden;
+}
+
+@media print {
+  .page {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+
+  .page:last-child {
+    break-after: auto;
+  }
+}
+
+h1 {
+  margin: 0;
+  font-size: 20pt;
+  font-weight: 600;
+  text-align: center;
+}
+
+.note {
+  margin: 1mm 0 7mm;
+  color: #666;
+  font-size: 9pt;
+  text-align: center;
+}
+
+h2 {
+  margin: 4mm 0 3mm;
+  padding-bottom: 2mm;
+  border-bottom: .35mm solid #bbb;
+  font-size: 12pt;
+  font-weight: 600;
+  break-after: avoid;
+}
+
+.song {
+  display: block;
+}
+
+.song > section + section {
+  margin-top: 8mm;
+}
+
+.phrase {
+  margin: 0 0 1mm;
+  break-inside: avoid;
+}
+
+.chord-run {
+  display: flex;
+  min-height: 20mm;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2mm;
+}
+
+.chord {
+  flex: 0 0 19mm;
+  width: 19mm;
+  margin: 0;
+  text-align: center;
+}
+
+.chord figcaption {
+  height: 5mm;
+  font-size: 9pt;
+  font-weight: 600;
+  line-height: 5mm;
+  white-space: nowrap;
+}
+
+.chord svg {
+  display: block;
+  width: 17mm;
+  height: 14mm;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.fret,
+.string {
+  stroke: #555;
+  stroke-width: .8;
+}
+
+.nut {
+  stroke: #222;
+  stroke-width: 2;
+}
+
+.finger {
+  fill: #222;
+}
+
+.barre {
+  fill: #222;
+}
+
+.open-string {
+  fill: white;
+  stroke: #333;
+  stroke-width: 1;
+}
+
+.mute-string {
+  fill: none;
+  stroke: #333;
+  stroke-width: 1.1;
+}
+
+.fret-number {
+  fill: #555;
+  font: 5px sans-serif;
+  text-anchor: middle;
+}
+
+.lyric {
+  margin: 0;
+  font-size: 9pt;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.intro {
+  margin-bottom: 5mm;
+  padding-bottom: 3mm;
+  border-bottom: .25mm solid #ddd;
+}
+
+.intro-label {
+  margin: 0 0 1mm;
+  color: #666;
+  font-size: 8pt;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  body {
+    padding: 0;
+    background: white;
+  }
+
+  .page {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    padding: 7mm;
+  }
+
+  .page-content {
+    height: auto;
+    overflow: visible;
+  }
+
+  .phrase {
+    margin-bottom: 4mm;
+  }
+
+  .chord-run {
+    gap: 1mm;
+  }
+
+  .chord {
+    flex-basis: 16mm;
+    width: 16mm;
+  }
+
+  .chord svg {
+    width: 14mm;
+    height: 12mm;
+  }
+
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>机さする</h1>
+  <p class="note">Key G</p>
+  <div class="song">
+    <section aria-label="歌詞 1">
+      <h2>Intro</h2>
+      <div id="intro"></div>
+      <h2>#1</h2>
+      <div id="part-one"></div>
+      <h2>#2</h2>
+      <div id="part-two"></div>
+    </section>
+  </div>
+</main>
+<script>
+const shapes = {
+  "C":       {frets: ["x", 3, 2, 0, 1, 0]},
+  "G":       {frets: [3, 2, 0, 0, 0, 3]},
+  "D":       {frets: ["x", "x", 0, 2, 3, 2]},
+  "Em":      {frets: [0, 2, 2, 0, 0, 0]},
+  "D/F#":    {frets: [2, 0, 0, 2, 3, 2]},
+  "D/C":     {frets: ["x", 3, 0, 2, 3, 2]},
+  "G/B":     {frets: ["x", 2, 0, 0, 3, 3]},
+  "Am":      {frets: ["x", 0, 2, 2, 1, 0]},
+  "C#dim":   {frets: ["x", 4, 5, 3, 5, "x"], base: 3},
+  "D#dim":   {frets: ["x", "x", 1, 2, 1, 2]},
+  "A#dim":   {frets: ["x", 1, 2, 3, 2, "x"]},
+  "F":       {frets: [1, 3, 3, 2, 1, 1], barre: {fret: 1, from: 0, to: 5}},
+  "Cm":      {frets: ["x", 3, 5, 5, 4, 3], base: 3, barre: {fret: 3, from: 1, to: 5}},
+  "D#":      {frets: ["x", 6, 8, 8, 8, 6], base: 6, barre: {fret: 6, from: 1, to: 5}},
+  "D#aug":   {frets: ["x", 6, 5, 4, 4, "x"], base: 4}
+};
+
+const intro = [
+  {chords: ["G", "Am", "G", "Am"], lyric: ""}
+];
+
+const firstPart = [
+  {chords: ["G", "D/F#", "Em", "D"], lyric: "外を見ると　もう明るいよね"},
+  {chords: ["C", "D/C", "G/B", "Am", "D"], lyric: "眠れなかったけどさ　頭冴えてる"},
+  {chords: ["G", "D/F#", "Em", "D"], lyric: "そっと見ると　まだ眠たいよね"},
+  {chords: ["C", "D/C", "G/B", "Am", "D"], lyric: "もうすこし　寝てよう　かおやすみ"},
+  {chords: ["G/B", "C","C#dim", "C"], lyric: "たとえば鳥　あるいはねこ　その中で見てる　って思うのも"},
+  {chords: ["C#dim", "C", "Am", "D"], lyric: "自由　何があったかべつに　聞かないけどね"}
+];
+
+const secondPart = [
+  {chords: ["G", "D/F#", "Em", "D"], lyric: "外を見ると　もう暗いよね"},
+  {chords: ["C", "D/C", "G/B", "Am", "D"], lyric: "出かけなかったけどさ　割と満足"},
+  {chords: ["G", "D/F#", "Em", "D"], lyric: "そっと聞くと　あのいつもの曲で"},
+  {chords: ["C", "D/C", "G/B", "Am", "D"], lyric: "またこの時間だ　よおやすみ"},
+  {chords: ["G/B", "C"], lyric: "たとえばいぬ　あるいはさかな"},
+  {chords: ["C#dim", "C", "F"], lyric: "その中で見てる　って思うのも自由"},
+  {chords: ["Em", "C#dim"], lyric: "明日はたぶん起きた　とき"},
+  {chords: ["D", "D#", "F", "D"], lyric: "そんなんじゃないんじゃ　ないのかな"}
+];
+
+const endingCommon = [
+  {chords: ["G", "D/F#", "Em", "D#dim"], lyric: "覚えてても　忘れそうでさ　書いとくとこわいから"},
+  {chords: ["C", "G/B", "A#dim", "D"], lyric: "あの花瓶いつか　買ってさ　飾ろうね　約束"},
+  {chords: ["G", "D/F#", "F", "Em"], lyric: "覚えてても　忘れそうでさ　撮っとくとこわいから"},
+];
+
+const ending1 = [
+  {chords: ["C", "G/B", "A#dim", "D"], lyric: "あの場所にいつか　行ってさ　見つけようね　約束"},
+  {chords: ["C", "Cm"], lyric: "今　机さする"},
+  {chords: ["C", "G", "D", "Em", "D", "C", "G", "D"], lyric: ""}
+];
+
+const ending2 = [
+  {chords: ["C", "G/B"], lyric: "あの場所にいつか　行って"},
+  {chords: ["C", "Cm"], lyric: "今　机さする"},
+  {chords: ["C", "G", "D", "Em", "D", "C", "G", "D", "Em"], lyric: ""},
+  {chords: ["C", "G", "D", "Em", "D", "C", "G", "D", "D#dim", "Em"], lyric: ""},
+  {chords: ["C", "G", "D", "Em", "D", "C", "G", "D", "D#dim", "Em"], lyric: ""},
+  {chords: ["F", "Em", "D#aug", "Em", "F", "Em", "D#aug"], lyric: ""}
+];
+
+function chordSvg(name) {
+  const shape = shapes[name];
+  const base = shape.base || 1;
+  const x0 = 14;
+  const y0 = 9;
+  const fretStep = 9;
+  const stringStep = 8;
+  const x = fret => x0 + (fret - base + .5) * fretStep;
+  const y = index => y0 + (5 - index) * stringStep;
+  const mutedOrOpen = shape.frets.map((fret, index) => {
+    if (fret === "x") {
+      return `<path class="mute-string" d="M2,${y(index) - 2} l4,4 m0,-4 l-4,4"/>`;
+    }
+    if (fret === 0) {
+      return `<circle class="open-string" cx="9" cy="${y(index)}" r="2"/>`;
+    }
+    return "";
+  }).join("");
+  const strings = shape.frets.map((fret, index) => {
+    if (typeof fret !== "number") return "";
+    const barre = shape.barre;
+    if (barre && fret === barre.fret && index >= barre.from && index <= barre.to) return "";
+    return `<circle class="finger" cx="${x(fret)}" cy="${y(index)}" r="2.7"/>`;
+  }).join("");
+  const barreTop = shape.barre ? Math.min(y(shape.barre.from), y(shape.barre.to)) : 0;
+  const barre = shape.barre
+    ? `<rect class="barre" x="${x(shape.barre.fret) - 2.2}" y="${barreTop - 2.2}" width="4.4" height="${Math.abs(y(shape.barre.to) - y(shape.barre.from)) + 4.4}" rx="2.2"/>`
+    : "";
+  const fretLines = Array.from({length: 5}, (_, index) => {
+    const lineX = x0 + index * fretStep;
+    const cls = index === 0 && base === 1 ? "nut" : "fret";
+    return `<line class="${cls}" x1="${lineX}" y1="${y(0)}" x2="${lineX}" y2="${y(5)}"/>`;
+  }).join("");
+  const stringLines = Array.from({length: 6}, (_, index) =>
+    `<line class="string" x1="${x0}" y1="${y(index)}" x2="${x0 + 4 * fretStep}" y2="${y(index)}"/>`
+  ).join("");
+  const position = base > 1
+    ? `<text class="fret-number" x="${x0}" y="5">${base}fr</text>`
+    : "";
+
+  return `<svg viewBox="0 0 60 52" role="img" aria-label="${name} chord">${mutedOrOpen}${fretLines}${stringLines}${position}${barre}${strings}</svg>`;
+}
+
+function chordFigure(name) {
+  return `<figure class="chord"><figcaption>${name}</figcaption>${chordSvg(name)}</figure>`;
+}
+
+function renderPhrases(target, phrases) {
+  document.getElementById(target).innerHTML = phrases.map(phrase =>
+    `<article class="phrase"><div class="chord-run">${phrase.chords.map(chordFigure).join("")}</div><p class="lyric">${phrase.lyric}</p></article>`
+  ).join("");
+}
+
+renderPhrases("intro", intro);
+renderPhrases("part-one", [...firstPart, ...endingCommon, ...ending1]);
+renderPhrases("part-two", [...secondPart, ...endingCommon, ...ending2]);
+
+const main = document.querySelector("main");
+const [title, note, song] = [...main.children];
+const flow = [title, note];
+for (const section of song.children) {
+  for (const child of section.children) {
+    flow.push(...(child.matches("div") ? [...child.children] : [child]));
+  }
+}
+function createPage() {
+  const page = document.createElement("section");
+  page.className = "page";
+  const content = document.createElement("div");
+  content.className = "page-content";
+  page.append(content);
+  main.append(page);
+  return content;
+}
+
+main.replaceChildren();
+let pageContent = createPage();
+for (let index = 0; index < flow.length; index++) {
+  const block = flow[index];
+  const nextBlock = block.matches("h2") ? flow[index + 1] : null;
+  pageContent.append(block);
+  if (nextBlock) pageContent.append(nextBlock);
+
+  if (pageContent.scrollHeight > pageContent.clientHeight && pageContent.children.length > 1) {
+    if (nextBlock) {
+      block.remove();
+      nextBlock.remove();
+    } else {
+      block.remove();
+    }
+    pageContent = createPage();
+    pageContent.append(block);
+    if (nextBlock) {
+      pageContent.append(nextBlock);
+      index++;
+    }
+  } else if (nextBlock) {
+    index++;
+  }
+}
+</script>
+</body>
+</html>
